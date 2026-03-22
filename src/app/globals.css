@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+/* 
+  Fixes Tailwind v4 over-scanning which causes Node to freeze the machine 
+  and search in parent directories. 
+*/
+@source "../app";
+@source "../components";
+@source "../store";
+@theme {
+  --color-on-primary-container: #7c839b;
+  --color-inverse-surface: #2d3133;
+  --color-on-primary-fixed: #131b2e;
+  --color-on-tertiary-fixed-variant: #004c6e;
+  --color-surface-container-high: #e6e8ea;
+  --color-on-surface-variant: #45464d;
+  --color-tertiary: #000000;
+  --color-secondary: #515f74;
+  --color-primary-container: #131b2e;
+  --color-on-tertiary-container: #008cc7;
+  --color-surface-container-highest: #e0e3e5;
+  --color-surface-container-low: #f2f4f6;
+  --color-secondary-container: #d5e3fd;
+  --color-secondary-fixed-dim: #b9c7e0;
+  --color-on-secondary-fixed: #0d1c2f;
+  --color-on-tertiary: #ffffff;
+  --color-surface-tint: #565e74;
+  --color-outline: #76777d;
+  --color-outline-variant: #c6c6cd;
+  --color-on-surface: #191c1e;
+  --color-error-container: #ffdad6;
+  --color-error: #ba1a1a;
+  --color-on-error-container: #93000a;
+  --color-on-secondary-container: #57657b;
+  --color-on-error: #ffffff;
+  --color-surface-container: #eceef0;
+  --color-tertiary-fixed: #c9e6ff;
+  --color-background: #f7f9fb;
+  --color-primary-fixed-dim: #bec6e0;
+  --color-on-background: #191c1e;
+  --color-primary-fixed: #dae2fd;
+  --color-inverse-primary: #bec6e0;
+  --color-tertiary-fixed-dim: #89ceff;
+  --color-on-secondary-fixed-variant: #3a485c;
+  --color-surface-bright: #f7f9fb;
+  --color-primary: #000000;
+  --color-on-secondary: #ffffff;
+  --color-surface-container-lowest: #ffffff;
+  --color-tertiary-container: #001e2f;
+  --color-secondary-fixed: #d5e3fd;
+  --color-on-tertiary-fixed: #001e2f;
+  --color-surface-variant: #e0e3e5;
+  --color-inverse-on-surface: #eff1f3;
+  --color-surface-dim: #d8dadc;
+  --color-surface: #f7f9fb;
+  --color-on-primary: #ffffff;
+  --color-on-primary-fixed-variant: #3f465c;
+
+  /* Typography */
+  --font-headline: var(--font-manrope), sans-serif;
+  --font-body: var(--font-inter), sans-serif;
+  --font-label: var(--font-inter), sans-serif;
+
+  /* Border Radii */
+  --radius: 0.125rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.5rem;
+  --radius-full: 0.75rem;
+}
+
+@layer base {
+  /*
+   * React Flow sets background-color from --xy-background-color (default: transparent).
+   * If xyflow's stylesheet loads after Tailwind, it can override bg-* utilities on the same node.
+   * Binding the variable keeps the canvas opaque and in sync with ThemeProvider overrides.
+   */
+  .react-flow {
+    --xy-background-color: var(--color-surface);
+  }
+
+  body {
+    font-family: var(--font-body);
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+  }
+
+  /* Utility classes mapped from the config */
+  * {
+    border-color: var(--color-outline-variant);
+  }
+
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    vertical-align: middle;
+  }
+}
+
+@layer utilities {
+  .font-headline {
+    font-family: var(--font-headline);
+  }
+  .font-body {
+    font-family: var(--font-body);
+  }
+  .font-label {
+    font-family: var(--font-label);
+  }
+}
