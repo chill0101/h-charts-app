@@ -4,6 +4,31 @@ import * as z from 'zod';
 // Replicate the security-hardened schema from AddEmployeeModal for testing
 const isHttpUrl = (url: string) => /^https?:\/\//i.test(url);
 
+const isLikelyCloudPreviewUrl = (url: string) => {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname.toLowerCase();
+
+    if (host === 'drive.google.com') {
+      const isDirectDownload = path.includes('/uc') && parsed.searchParams.get('export') === 'download';
+      return !isDirectDownload;
+    }
+
+    if (host === '1drv.ms') {
+      return true;
+    }
+
+    if (host.endsWith('onedrive.live.com')) {
+      return parsed.searchParams.get('download') !== '1';
+    }
+
+    return false;
+  } catch {
+    return false;
+  }
+};
+
 const employeeSchema = z.object({
   roleTitle: z.string().min(2, 'Role title is required').max(100, 'Max 100 characters'),
   personName: z.string().max(100, 'Max 100 characters').optional(),
@@ -11,6 +36,7 @@ const employeeSchema = z.object({
   avatarUrl: z.string()
     .url('Must be a valid URL')
     .refine(isHttpUrl, 'Only HTTP(S) URLs are allowed')
+    .refine((url) => !isLikelyCloudPreviewUrl(url), 'Google Drive/OneDrive: use a direct image URL (not preview link)')
     .optional()
     .or(z.literal('')),
   email: z.string().email('Invalid email format').optional().or(z.literal('')),
@@ -133,6 +159,22 @@ describe('employeeSchema', () => {
       const data = { roleTitle: 'Dev', avatarUrl: 'https://example.com/avatar.png' };
       const result = employeeSchema.parse(data);
       expect(result.avatarUrl).toBe('https://example.com/avatar.png');
+    });
+
+    it('rejects Google Drive preview URL', () => {
+      const data = { roleTitle: 'Dev', avatarUrl: 'https://drive.google.com/file/d/FILE_ID/view?usp=sharing' };
+      expect(() => employeeSchema.parse(data)).toThrow(z.ZodError);
+    });
+
+    it('rejects OneDrive short preview URL', () => {
+      const data = { roleTitle: 'Dev', avatarUrl: 'https://1drv.ms/u/s!example' };
+      expect(() => employeeSchema.parse(data)).toThrow(z.ZodError);
+    });
+
+    it('accepts Google Drive direct download URL', () => {
+      const data = { roleTitle: 'Dev', avatarUrl: 'https://drive.google.com/uc?export=download&id=FILE_ID' };
+      const result = employeeSchema.parse(data);
+      expect(result.avatarUrl).toBe('https://drive.google.com/uc?export=download&id=FILE_ID');
     });
 
     it('returns correct error for non-HTTP URL', () => {

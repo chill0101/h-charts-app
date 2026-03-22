@@ -5,6 +5,31 @@ import { useOrgStore } from '@/store/orgStore';
 
 const isHttpUrl = (url: string) => /^https?:\/\//i.test(url);
 
+const isLikelyCloudPreviewUrl = (url: string) => {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname.toLowerCase();
+
+    if (host === 'drive.google.com') {
+      const isDirectDownload = path.includes('/uc') && parsed.searchParams.get('export') === 'download';
+      return !isDirectDownload;
+    }
+
+    if (host === '1drv.ms') {
+      return true;
+    }
+
+    if (host.endsWith('onedrive.live.com')) {
+      return parsed.searchParams.get('download') !== '1';
+    }
+
+    return false;
+  } catch {
+    return false;
+  }
+};
+
 const employeeSchema = z.object({
   roleTitle: z.string().min(2, 'Role title is required').max(100, 'Max 100 characters'),
   personName: z.string().max(100, 'Max 100 characters').optional(),
@@ -12,6 +37,7 @@ const employeeSchema = z.object({
   avatarUrl: z.string()
     .url('Must be a valid URL')
     .refine(isHttpUrl, 'Only HTTP(S) URLs are allowed')
+    .refine((url) => !isLikelyCloudPreviewUrl(url), 'Google Drive/OneDrive: use a direct image URL (not preview link)')
     .optional()
     .or(z.literal('')),
   email: z.string().email('Invalid email format').optional().or(z.literal('')),
@@ -109,6 +135,13 @@ export function AddEmployeeModal({ onClose }: { onClose: () => void }) {
                 placeholder="https://..."
               />
               {errors.avatarUrl && <p className="text-error font-body text-xs mt-1">{errors.avatarUrl.message}</p>}
+              <p className="text-[11px] font-body text-on-surface-variant mt-2 leading-relaxed">
+                Tip: Please use a direct image URL. Drive/OneDrive preview links usually fail.
+                <br />
+                Drive direct: https://drive.google.com/uc?export=download&id=FILE_ID
+                <br />
+                OneDrive direct: Please use a link that serves the image file directly.
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
